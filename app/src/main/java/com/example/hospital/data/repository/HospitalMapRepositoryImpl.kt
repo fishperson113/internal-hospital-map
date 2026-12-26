@@ -59,16 +59,18 @@ class HospitalMapRepositoryImpl(
         to: String,
         pref: String,
         destName: String?,
-        language: AppLanguage
+        language: AppLanguage,
+        snapshot: HospitalMapData?
     ): RouteFetchResult {
-        val map = getHospitalMap().first()
+        val map = snapshot ?: getHospitalMap().first()
         return apiService.fetchRoute(
             fromParam = from,
             toParam = to,
             pref = pref,
             floors = map.floors,
             destNameOverride = destName,
-            language = language
+            language = language,
+            revision = map.revision
         )
     }
 }

@@ -117,7 +117,11 @@ fun HospitalCanvasMap(
     val elevatorPainter = rememberVectorPainter(Icons.Filled.Elevator)
     val stairsPainter = rememberVectorPainter(Icons.Filled.Stairs)
 
-    val sortedFloors = remember(floors) { floors.sortedBy { it.level } }
+    // Outside has its own survey origin. Never include it in stack height, picking or pins.
+    val outside = floors.any { it.isOutdoor && it.level == selectedFloorLevel }
+    val sortedFloors = remember(floors, outside) {
+        floors.filter { it.isOutdoor == outside }.sortedBy { it.level }
+    }
     val dataFloor = sortedFloors.firstOrNull { !it.isTodo }
     val planW = dataFloor?.width ?: 1795f
     val planH = dataFloor?.height ?: 734f

@@ -64,7 +64,8 @@ class HospitalApiService(
         pref: String = "any",
         floors: List<Floor>,
         destNameOverride: String? = null,
-        language: AppLanguage = AppLanguage.VIETNAMESE
+        language: AppLanguage = AppLanguage.VIETNAMESE,
+        revision: String = ""
     ): RouteFetchResult = withContext(Dispatchers.IO) {
         try {
             val url = "${HospitalApiConfig.API_BASE}/api/route".toHttpUrlOrNull()
@@ -77,7 +78,9 @@ class HospitalApiService(
 
             val request = Request.Builder().url(url).build()
 
-            client.newCall(request).execute().use { response ->
+            val call = client.newCall(request)
+            call.timeout().timeout(4, TimeUnit.SECONDS)
+            call.execute().use { response ->
                 val bodyStr = response.body?.string() ?: ""
 
                 if (!response.isSuccessful) {
@@ -98,6 +101,10 @@ class HospitalApiService(
                     return@withContext RouteFetchResult.Error(err)
                 }
 
+                // Never project a new map's route on a pinned older survey.
+                if (revision.isNotBlank() && root.optString("revision") != revision) {
+                    return@withContext RouteFetchResult.Error("revision")
+                }
                 val route = parseRouteJson(root, floors, destNameOverride, language)
                 RouteFetchResult.Success(route)
             }
@@ -127,9 +134,10 @@ class HospitalApiService(
             val fObj = floorsArray.getJSONObject(i)
             val floorId = fObj.getString("id")
             val level = fObj.getInt("level")
-            val name = fObj.getString("name")
+            val outdoor = fObj.optString("kind") == "outdoor" || floorId == "san"
+            val name = if (outdoor) "Sân ngoài trời" else fObj.getString("name")
             val nameEn = fObj.optString("name_en", "Floor $level")
-            val shortName = fObj.optString("short", level.toString())
+            val shortName = if (outdoor) "Sân" else fObj.optString("short", level.toString())
 
             if (fObj.isNull("data")) {
                 floors.add(
@@ -142,7 +150,7 @@ class HospitalApiService(
                         width = 1795f,
                         height = 734f,
                         isTodo = true,
-                        shortName = shortName
+                        shortName = shortName, isOutdoor = outdoor
                     )
                 )
             } else {
@@ -269,7 +277,7 @@ class HospitalApiService(
                         labels = labels,
                         frame = frameList,
                         twin = dataObj.takeIf { it.has("next") },
-                        shortName = shortName
+                        shortName = shortName, isOutdoor = outdoor
                     )
                 )
             }
@@ -278,7 +286,7 @@ class HospitalApiService(
         floors.sortBy { it.level }
         // A missing or malformed block only turns positioning off; the map still loads.
         val positioning = runCatching { parsePositioning(root.getJSONObject("positioning")) }.getOrNull()
-        return HospitalMapData(hospital, floors, Graph(emptyMap(), emptyList()), positioning)
+        return HospitalMapData(hospital, floors, Graph(emptyMap(), emptyList()), positioning, hospObj?.optString("revision").orEmpty())
     }
 
     /** `positioning` of GET /api/floors. Key names as in src/backend/positioning.js and pdr.js DEFAULTS. */
@@ -474,7 +482,8 @@ class HospitalApiService(
             pathNodeIds = emptyList(),
             segments = segments,
             transfer = transfer,
-            assumptions = assumptions
+            assumptions = assumptions,
+            inferredCount = root.optJSONArray("gaps")?.length() ?: 0
         )
     }
 }

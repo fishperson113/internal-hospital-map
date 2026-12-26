@@ -18,6 +18,7 @@ interface HospitalMapRepository {
         to: String,
         pref: String = "any",
         destName: String? = null,
-        language: AppLanguage = AppLanguage.VIETNAMESE
+        language: AppLanguage = AppLanguage.VIETNAMESE,
+        snapshot: HospitalMapData? = null
     ): RouteFetchResult
 }

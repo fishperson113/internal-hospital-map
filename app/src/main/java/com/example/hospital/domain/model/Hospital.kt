@@ -78,7 +78,8 @@ data class Floor(
     val frame: List<Float> = emptyList(),
     /** Short button label from the server (`short`: "B1", "2"); levels can be negative (B1 = -1). */
     val shortName: String = level.toString(),
-    val twin: org.json.JSONObject? = null
+    val twin: org.json.JSONObject? = null,
+    val isOutdoor: Boolean = floorId == "san"
 )
 
 data class MapNode(
@@ -109,5 +110,6 @@ data class HospitalMapData(
     val floors: List<Floor>,
     val graph: Graph,
     /** null = not loaded from the server (offline data): sensors are ignored, like the web. */
-    val positioning: Positioning? = null
+    val positioning: Positioning? = null,
+    val revision: String = ""
 )

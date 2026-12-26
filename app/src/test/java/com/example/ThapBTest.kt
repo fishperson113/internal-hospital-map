@@ -24,6 +24,41 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class ThapBTest {
+
+    @Test fun serverOwnsDistanceAndCourtyardIsOutside() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val source = TwinMapDataSource(context, file = File(context.cacheDir, "routes-${System.nanoTime()}.json"))
+        val map = source.getHospitalMapData().first()
+        assertEquals("san", map.floors.single { it.isOutdoor }.floorId)
+        assertEquals(listOf("ham","g1"), map.floors.filterNot { it.isOutdoor }.map { it.floorId })
+        val payload = JSONObject("""{"segments":[{"floor":"ham","meters":77,"pts":[[1320,1392],[1812,816]]}],
+            "meters":77,"minutes":4,"gaps":[{}]}""").put("revision", map.revision)
+        var body = payload.toString()
+        val client = OkHttpClient.Builder().addInterceptor { chain ->
+            val request = chain.request()
+            assertEquals("/api/route", request.url.encodedPath)
+            assertEquals("ham:0", request.url.queryParameter("from"))
+            assertEquals("ham:27", request.url.queryParameter("to"))
+            if (body.isEmpty()) throw IOException("offline")
+            Response.Builder().request(request).protocol(Protocol.HTTP_1_1)
+                .code(200).message("OK").body(body.toResponseBody()).build()
+        }.build()
+        val repository = com.example.hospital.data.repository.HospitalMapRepositoryImpl(source, HospitalApiService(client))
+        val route = com.example.hospital.domain.usecase.FindHospitalRouteUseCase(repository,
+            com.example.hospital.domain.pathfinding.DijkstraPathfindingStrategy())
+        suspend fun runRoute() = route("ham:0","ham:27",snapshot = map)
+        val authoritative = requireNotNull(runRoute())
+        assertEquals(77f, authoritative.totalDistanceMeters, 0f)
+        assertEquals(4, authoritative.estimatedDurationMinutes)
+        assertEquals(1, authoritative.inferredCount)
+        body = """{"error":"no-route"}"""
+        assertNull(runRoute())
+        body = payload.put("revision","different").toString()
+        val pinned = requireNotNull(runRoute())
+        assertTrue(pinned.totalDistanceMeters != 77f)
+        body = ""
+        assertEquals(pinned.totalDistanceMeters, requireNotNull(runRoute()).totalDistanceMeters, 0f)
+    }
     @Test fun offlineTwin() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val map = TwinMapDataSource(context).getHospitalMapData().first()

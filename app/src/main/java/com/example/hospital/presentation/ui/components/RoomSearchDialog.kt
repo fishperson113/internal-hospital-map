@@ -177,9 +177,9 @@ fun RoomSearchDialog(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    FloorChip(l.t(language, "Tất cả tầng", "All floors"), selectedFloorId == null, "search_floor_all") { onSelectFloor(null) }
+                    FloorChip(l.t(language, "Tất cả khu vực", "All areas"), selectedFloorId == null, "search_floor_all") { onSelectFloor(null) }
                     floors.sortedBy { it.level }.forEach { f ->
-                        FloorChip(f.shortName, selectedFloorId == f.floorId, "search_floor_${f.floorId}") { onSelectFloor(f.floorId) }
+                        FloorChip(if (f.isOutdoor) l.t(language, "Sân ngoài trời", "Courtyard") else f.shortName, selectedFloorId == f.floorId, "search_floor_${f.floorId}") { onSelectFloor(f.floorId) }
                     }
                 }
             }

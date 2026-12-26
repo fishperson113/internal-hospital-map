@@ -128,7 +128,7 @@ or "Xem tất cả tầng" opens the 3D stack.
 
 ## Routing
 
-TwinRouter uses the loaded portal table locally, including offline. It marks inferred crossings, uses stairs B in both directions, and rejects disconnected zones or an elevator-only request. The courtyard is a separate survey. The legacy obstacle grid is never used on twin data.
+With a connection the app renders the route, distances, transfer and duration returned by GET /api/route for the displayed revision. A server rejection stays a rejection. When offline or while the displayed map is pinned to a different revision, TwinRouter uses the downloaded portal table. It marks inferred crossings, uses stairs B in both directions, and rejects disconnected zones or an elevator-only request. The courtyard is a separate survey. The legacy obstacle grid is never used on twin data.
 
 ## Conventions (please keep)
 
@@ -213,3 +213,5 @@ configuration. Unit tests: `./gradlew testDebugUnitTest` (Robolectric).
   and used by `ExampleRobolectricTest`. It can be removed together with that test.
 - Walking speed (~1.1 m/s) and the 40 s cost of a floor change are rough guesses.
 - RoNIN mode is not yet tested on a real Android phone (team numbers come from phyphox at 100 Hz).
+
+The indoor overview contains only the registered tower floors. The courtyard uses its own survey frame and is accessible from the miniature area switcher. It has no surveyed link into the tower. Old snapshots identify the yard by `san`, and newer snapshots also provide `kind: outdoor`.

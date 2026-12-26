@@ -20,14 +20,25 @@ class FindHospitalRouteUseCase(
         language: AppLanguage = AppLanguage.VIETNAMESE,
         // null = any shaft (fastest); "elevator" or "stair" = only use that kind to change floors
         preferredTransferKind: String? = null,
-        preferRemote: Boolean = false,
+        preferRemote: Boolean = true,
         destName: String? = null,
         snapshot: HospitalMapData? = null
     ): HospitalRoute? {
         val mapData = snapshot ?: repository.getHospitalMap().first()
         if (mapData.floors.any { it.twin != null }) {
+            val destination = destName ?: mapData.floors.firstNotNullOfOrNull { f ->
+                f.rooms.find { it.id == destRoomOrNodeId }?.name
+            }
+            if (preferRemote) {
+                when (val result = repository.fetchRoute(startRoomOrNodeId, destRoomOrNodeId,
+                    preferredTransferKind ?: "any", destination, language, mapData)) {
+                    is RouteFetchResult.Success -> return result.route
+                    // A server rejection is authoritative. Only fall back for unavailable or stale data.
+                    is RouteFetchResult.Error -> if (result.errorType !in setOf("network", "revision")) return null
+                }
+            }
             return com.example.hospital.data.api.TwinRouter.route(mapData.floors, startRoomOrNodeId,
-                destRoomOrNodeId, preferredTransferKind, destName ?: mapData.floors.firstNotNullOfOrNull { f -> f.rooms.find { it.id == destRoomOrNodeId }?.name }, language)
+                destRoomOrNodeId, preferredTransferKind, destination, language)
         }
         val graph = mapData.graph
         val startRoom = repository.getRoomById(startRoomOrNodeId)

@@ -41,7 +41,7 @@ object HospitalLocalization {
 
     fun getFloorLabel(level: Int, lang: AppLanguage): String = when (level) {
         -1 -> t(lang, "Tầng hầm", "Basement")
-        0 -> t(lang, "Ngoài trời", "Courtyard")
+        0 -> t(lang, "Sân ngoài trời", "Courtyard")
         else -> t(lang, "Tầng $level", "Floor $level")
     }
 

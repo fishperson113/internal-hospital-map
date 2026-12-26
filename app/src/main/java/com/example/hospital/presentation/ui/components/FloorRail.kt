@@ -56,13 +56,13 @@ fun FloorRail(
         Column(modifier = Modifier.padding(4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             RailButton(
                 isSelected = selectedFloorLevel == null,
-                description = HospitalLocalization.t(language, "Tất cả các tầng (3D)", "All floors (3D)"),
+                description = HospitalLocalization.t(language, "Trong nhà (3D)", "Indoor floors (3D)"),
                 testTag = "floor_rail_all",
                 onClick = { onSelectFloor(null) }
             ) { fg ->
                 Icon(Icons.Default.ViewInAr, contentDescription = null, tint = fg, modifier = Modifier.size(22.dp))
             }
-            floors.sortedByDescending { it.level }.forEach { floor ->
+            floors.filterNot { it.isOutdoor }.sortedByDescending { it.level }.forEach { floor ->
                 RailButton(
                     isSelected = selectedFloorLevel == floor.level,
                     isOnRoute = floor.level in routeFloorLevels,
