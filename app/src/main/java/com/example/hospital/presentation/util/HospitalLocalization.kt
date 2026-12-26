@@ -39,9 +39,10 @@ object HospitalLocalization {
         AppLanguage.ENGLISH -> "All"
     }
 
-    fun getFloorLabel(level: Int, lang: AppLanguage): String = when (lang) {
-        AppLanguage.VIETNAMESE -> "Tầng $level"
-        AppLanguage.ENGLISH -> "Floor $level"
+    fun getFloorLabel(level: Int, lang: AppLanguage): String = when (level) {
+        -1 -> t(lang, "Tầng hầm", "Basement")
+        0 -> t(lang, "Ngoài trời", "Courtyard")
+        else -> t(lang, "Tầng $level", "Floor $level")
     }
 
     fun getDetailedRouteLabel(lang: AppLanguage): String = when (lang) {

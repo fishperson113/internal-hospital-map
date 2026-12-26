@@ -367,12 +367,13 @@ class HospitalMapViewModel(
         prefs?.edit()?.putBoolean(KEY_VOICE, on)?.apply()
     }
 
-    /** Corridor test for free walking: inside the floor plan and not inside any room. */
+    /** Twin polygons include walkable corridors, unlike the legacy obstacle grid. */
     private fun walkable(level: Int, p: Point2D): Boolean {
         val f = _uiState.value.floors.find { it.level == level } ?: return true
         val fr = f.frame
         if (fr.size >= 4 && (p.x !in fr[0]..fr[2] || p.y !in fr[1]..fr[3])) return false
-        return f.rooms.none { HospitalGeometry.pointInPolygon(p.x, p.y, it.polygon) }
+        val inside = f.rooms.any { HospitalGeometry.pointInPolygon(p.x, p.y, it.polygon) }
+        return if (f.twin != null) inside else !inside
     }
 
     /** Off route: route again from where the dot is (the server takes a "floor@x,y" start), directions go on. */

@@ -49,6 +49,7 @@ data class Room(
     val polygon: List<Point2D> = emptyList(),
     val labelAt: Point2D? = null,
     val rawId: Int = 0,
+    val surveyNote: String = "",
     val floorId: String = "tang-$floorLevel"
 )
 

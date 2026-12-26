@@ -214,6 +214,9 @@ class HospitalApiService(
                         Room(
                             id = roomId,
                             code = rObj.optString("zoneId", "P$rawId"),
+                            surveyNote = rObj.optJSONArray("alerts")?.let { notes ->
+                                (0 until notes.length()).joinToString("\n") { notes.getJSONObject(it).getString("message") }
+                            }.orEmpty(),
                             name = rName,
                             floorLevel = level,
                             category = category,

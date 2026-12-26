@@ -71,7 +71,6 @@ object TwinRouter {
                 append(e.getJSONArray("via"))
                 if (e.getBoolean("inferred")) inferred++
                 i = next
-                append(if (i == b.id && b.point != null) b.point else rooms.getJSONObject(i).getJSONArray("center"))
             }
             append(b.point ?: rooms.getJSONObject(i).getJSONArray("center"))
             if (points.length() == 1) points.put(points.getJSONArray(0))

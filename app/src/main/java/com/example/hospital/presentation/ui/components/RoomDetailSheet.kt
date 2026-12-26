@@ -74,10 +74,11 @@ fun RoomDetailSheet(
                 Text(title, fontSize = 19.sp, fontWeight = FontWeight.Medium, color = MapInk, lineHeight = 24.sp)
                 val alt = if (spot) l.roomLabel(room, language) else l.roomAltLabel(room, language)
                 if (alt.isNotBlank()) Text(alt, fontSize = 13.sp, color = MapInkMuted)
+                if (room.surveyNote.isNotBlank()) Text(room.surveyNote, fontSize = 12.sp, color = Color(0xFF754000))
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 4.dp)) {
                     Tag(l.getFloorLabel(room.floorLevel, language), MapChipSurface, Color(0xFF3C4043))
                     if (room.kind == "elevator" || room.kind == "stair") {
-                        Tag(l.t(language, "Nối các tầng", "Connects floors"), MapGreenContainer, MapGreenOnContainer)
+                        Tag(l.t(language, "Nối tầng suy luận", "Inferred transfer"), MapGreenContainer, MapGreenOnContainer)
                     }
                 }
             }
