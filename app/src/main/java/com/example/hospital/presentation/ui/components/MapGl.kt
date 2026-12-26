@@ -150,8 +150,8 @@ object MapGlMesh {
         return levels.associateWith { level ->
             val casing = Buf(); val line = Buf()
             for (s in segs) if (s.floorLevel == level) {
-                ribbon(casing, s.points, 1.5f, 7f, floatArrayOf(1f, 1f, 1f, 1f), -1f, closed = false, withDist = false)
-                ribbon(line, s.points, 2f, 4.5f, hex("#1a73e8"), -1f, closed = false, withDist = true)
+                ribbon(casing, s.points, ROOM_H + 1.5f, 7f, floatArrayOf(1f, 1f, 1f, 1f), -1f, closed = false, withDist = false)
+                ribbon(line, s.points, ROOM_H + 2f, 4.5f, hex("#1a73e8"), -1f, closed = false, withDist = true)
             }
             RouteMesh(casing.toArray().takeIf { it.isNotEmpty() }, line.toArray().takeIf { it.isNotEmpty() }, beams[level]?.toArray())
         }

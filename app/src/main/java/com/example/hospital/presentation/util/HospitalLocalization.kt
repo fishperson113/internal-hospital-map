@@ -10,8 +10,8 @@ enum class AppLanguage(val code: String, val displayName: String) {
 
 object HospitalLocalization {
     fun getHospitalName(lang: AppLanguage): String = when (lang) {
-        AppLanguage.VIETNAMESE -> "Bệnh viện Đa khoa Hoàn Mỹ"
-        AppLanguage.ENGLISH -> "Hoan My General Hospital"
+        AppLanguage.VIETNAMESE -> "Tháp B · BVĐK khu vực Thủ Đức"
+        AppLanguage.ENGLISH -> "Tower B · Thu Duc Regional General Hospital"
     }
 
     fun getSubtitle(lang: AppLanguage): String = when (lang) {
@@ -39,9 +39,10 @@ object HospitalLocalization {
         AppLanguage.ENGLISH -> "All"
     }
 
-    fun getFloorLabel(level: Int, lang: AppLanguage): String = when (lang) {
-        AppLanguage.VIETNAMESE -> "Tầng $level"
-        AppLanguage.ENGLISH -> "Floor $level"
+    fun getFloorLabel(level: Int, lang: AppLanguage): String = when (level) {
+        -1 -> t(lang, "Tầng hầm", "Basement")
+        0 -> t(lang, "Ngoài trời", "Courtyard")
+        else -> t(lang, "Tầng $level", "Floor $level")
     }
 
     fun getDetailedRouteLabel(lang: AppLanguage): String = when (lang) {
@@ -196,7 +197,7 @@ object HospitalLocalization {
             "room_reception" -> if (lang == AppLanguage.VIETNAMESE) "Tiếp đón bệnh nhân ban đầu" else "Patient admission & reception"
             "room_101" -> if (lang == AppLanguage.VIETNAMESE) "Khám Nội tổng quát 1" else "General Internal Medicine 1"
             "room_502" -> if (lang == AppLanguage.VIETNAMESE) "Chấn thương chỉnh hình 2" else "Orthopedics Clinic 2"
-            else -> if (lang == AppLanguage.ENGLISH) "Floor 1" else fallback
+            else -> fallback
         }
     }
 

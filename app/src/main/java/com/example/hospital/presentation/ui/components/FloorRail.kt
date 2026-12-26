@@ -71,7 +71,7 @@ fun FloorRail(
                     testTag = "floor_rail_${floor.level}",
                     onClick = { onSelectFloor(floor.level) }
                 ) { fg ->
-                    Text("${floor.level}", fontSize = 15.sp, fontWeight = FontWeight.Medium, color = fg)
+                    Text(floor.shortName, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = fg)
                 }
             }
         }

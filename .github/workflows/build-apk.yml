@@ -22,7 +22,7 @@ jobs:
         with:
           gradle-version: 9.3.1
 
-      - run: gradle assembleDebug
+      - run: gradle assembleDebug testDebugUnitTest --tests com.example.ThapBTest
 
       - uses: actions/upload-artifact@v4
         with:

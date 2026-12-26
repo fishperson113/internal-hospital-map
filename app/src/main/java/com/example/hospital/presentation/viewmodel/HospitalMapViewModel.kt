@@ -327,10 +327,6 @@ class HospitalMapViewModel(
         private const val MODE_BASELINE = "baseline"
         // web app.js DEFAULT_FROM / DEFAULT_TO
         private const val MAX_CHAT_PHOTOS = 4
-        private const val DEFAULT_FROM_FLOOR = "tang-2"
-        private const val DEFAULT_FROM_ID = 40
-        private const val DEFAULT_TO_FLOOR = "tang-3"
-        private const val DEFAULT_TO_ID = 1
     }
 
     fun onPermissionsUpdated() {
@@ -371,12 +367,13 @@ class HospitalMapViewModel(
         prefs?.edit()?.putBoolean(KEY_VOICE, on)?.apply()
     }
 
-    /** Corridor test for free walking: inside the floor plan and not inside any room. */
+    /** Twin polygons include walkable corridors, unlike the legacy obstacle grid. */
     private fun walkable(level: Int, p: Point2D): Boolean {
         val f = _uiState.value.floors.find { it.level == level } ?: return true
         val fr = f.frame
         if (fr.size >= 4 && (p.x !in fr[0]..fr[2] || p.y !in fr[1]..fr[3])) return false
-        return f.rooms.none { HospitalGeometry.pointInPolygon(p.x, p.y, it.polygon) }
+        val inside = f.rooms.any { HospitalGeometry.pointInPolygon(p.x, p.y, it.polygon) }
+        return if (f.twin != null) inside else !inside
     }
 
     /** Off route: route again from where the dot is (the server takes a "floor@x,y" start), directions go on. */
@@ -453,7 +450,7 @@ class HospitalMapViewModel(
                 if (positioning == null) mapData.positioning?.let(::initPositioning)
                 // Same defaults as the web (DEFAULT_FROM / DEFAULT_TO in app.js)
                 val start = defaultStart()
-                val dest = allRooms.find { it.floorId == DEFAULT_TO_FLOOR && it.rawId == DEFAULT_TO_ID } // "Phòng cách ly"
+                val dest = allRooms.find { it.floorId == "ham" && it.code == "cd" }
 
                 _uiState.update {
                     it.copy(
@@ -539,7 +536,7 @@ class HospitalMapViewModel(
         val room = _uiState.value.selectedRoom ?: return
         goLive()
         _uiState.update { it.copy(destRoom = room, selectedRoom = null) }
-        // no start yet: the registration desk, like the web (DEFAULT_FROM), unless that is the destination
+        // no start yet: the demo clinic, like the web (DEFAULT_FROM), unless that is the destination
         if (_uiState.value.startRoom == null) defaultStart()?.takeIf { it.id != room.id }?.let(::setStart)
         val start = _uiState.value.startRoom
         if (start == null || start.id == room.id) onOpenSearch(isStartRoom = true)
@@ -1002,10 +999,7 @@ class HospitalMapViewModel(
     private fun focusLevelFor(route: HospitalRoute): Int =
         route.segments.firstOrNull()?.floorLevel ?: route.startNode.floorLevel
 
-    /** Web DEFAULT_FROM: "Quầy đăng ký khám" (registration desk). */
-    private fun defaultStart(): Room? =
-        _uiState.value.floors.firstOrNull { it.floorId == DEFAULT_FROM_FLOOR }?.rooms?.firstOrNull { it.rawId == DEFAULT_FROM_ID }
-            ?: roomsById["$DEFAULT_FROM_FLOOR:$DEFAULT_FROM_ID"]
+    private fun defaultStart(): Room? = roomsById.values.find { it.floorId == "g1" && it.code == "g-r19" }
 
     private fun firstMappedLevel(floors: List<Floor>): Int? = (floors.firstOrNull { !it.isTodo } ?: floors.firstOrNull())?.level
 }
