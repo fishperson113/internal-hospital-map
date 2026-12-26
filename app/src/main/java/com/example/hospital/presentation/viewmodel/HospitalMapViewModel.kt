@@ -124,7 +124,8 @@ class HospitalMapViewModel(
     private var sayId = 0 // bumped by every new reply or stop: an older reply that loads late stays silent
 
     init {
-        _uiState.update { it.copy(isRoninMode = roninOn, isVoiceOn = prefs?.getBoolean(KEY_VOICE, true) ?: true) }
+        _uiState.update { it.copy(language = if (prefs?.getString(KEY_LANGUAGE, null) == "en") AppLanguage.ENGLISH else AppLanguage.VIETNAMESE,
+                isRoninMode = roninOn, isVoiceOn = prefs?.getBoolean(KEY_VOICE, true) ?: true) }
         sensorManager?.setRoninMode(roninOn)
         if (roninOn) roninClient.connect()
         loadMapData()
@@ -326,6 +327,7 @@ class HospitalMapViewModel(
         private const val KEY_STEP_K = "step_k"     // learned step length factor (web: localStorage.stepK)
         private const val KEY_POS_MODE = "pos_mode" // web: localStorage.posMode
         private const val MODE_RONIN = "ronin"
+        private const val KEY_LANGUAGE = "map_language"
         private const val KEY_VOICE = "voice_on"
         private const val MODE_BASELINE = "baseline"
         // web app.js DEFAULT_FROM / DEFAULT_TO
@@ -983,9 +985,13 @@ class HospitalMapViewModel(
 
     fun onToggleLanguage() {
         _uiState.update {
-            it.copy(language = if (it.language == AppLanguage.VIETNAMESE) AppLanguage.ENGLISH else AppLanguage.VIETNAMESE)
+            val lang = if (it.language == AppLanguage.VIETNAMESE) AppLanguage.ENGLISH else AppLanguage.VIETNAMESE
+            val steps = it.currentRoute?.let { route ->
+                RouteStepFormatter.build(route, roomsById, lang, it.destRoom)
+            }.orEmpty()
+            it.copy(language = lang, routeSteps = steps)
         }
-        calculateRoute(focusMapOnRoute = false) // step texts are localized
+        prefs?.edit()?.putString(KEY_LANGUAGE, _uiState.value.language.code)?.apply()
     }
 
     // ---------------------------------------------------------------- routing
@@ -1006,17 +1012,17 @@ class HospitalMapViewModel(
             val lang = _uiState.value.language
             val kind = _uiState.value.transferPreference.roomKind
             val route = withContext(Dispatchers.Default) {
-                findHospitalRouteUseCase(start.id, dest.id, lang, kind, preferRemote = true, destName = dest.name, snapshot = snapshot)
+                findHospitalRouteUseCase(start.id, dest.id, lang, kind, preferRemote = true, destName = HospitalLocalization.roomLabel(dest, lang), snapshot = snapshot)
             }
-            val steps = route?.let { RouteStepFormatter.build(it, roomsById, lang) } ?: emptyList()
-            _uiState.update {
-                it.copy(
+            _uiState.update { state ->
+                val steps = route?.let { RouteStepFormatter.build(it, roomsById, state.language, dest) }.orEmpty()
+                state.copy(
                     currentRoute = route,
                     routeSteps = steps,
                     isRouteCalculating = false,
                     routeNotFound = route == null,
                     navStepIndex = 0,
-                    selectedFloorLevel = if (focusMapOnRoute && route != null) focusLevelFor(route) else it.selectedFloorLevel
+                    selectedFloorLevel = if (focusMapOnRoute && route != null) focusLevelFor(route) else state.selectedFloorLevel
                 )
             }
             if (route != null && !_uiState.value.isNavigating) placeAtRouteStart(route)

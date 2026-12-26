@@ -140,11 +140,11 @@ fun RoomSearchDialog(
 
             // Quick filters
             val quick = listOf(
-                Triple(l.t(language, "Thang máy", "Elevator"), Icons.Default.Elevator, "thang may"),
-                Triple(l.t(language, "Vệ sinh", "Toilet"), Icons.Default.Wc, "ve sinh"),
-                Triple(l.t(language, "Khám", "Clinic"), Icons.Default.MedicalServices, "kham"),
-                Triple(l.t(language, "Quầy", "Counter"), Icons.Default.SupportAgent, "quay"),
-                Triple(l.t(language, "Cách ly", "Isolation"), Icons.Default.Shield, "cach ly")
+                Triple(l.t(language, "Thang máy", "Elevator"), Icons.Default.Elevator, l.t(language, "thang may", "elevator")),
+                Triple(l.t(language, "Vệ sinh", "Toilet"), Icons.Default.Wc, l.t(language, "ve sinh", "toilet")),
+                Triple(l.t(language, "Khám", "Clinic"), Icons.Default.MedicalServices, l.t(language, "kham", "clinic")),
+                Triple(l.t(language, "Quầy", "Counter"), Icons.Default.SupportAgent, l.t(language, "quay", "counter")),
+                Triple(l.t(language, "Cách ly", "Isolation"), Icons.Default.Shield, l.t(language, "cach ly", "isolation"))
             )
             Row(
                 modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp),
@@ -252,8 +252,6 @@ private fun RoomResultRow(room: Room, language: AppLanguage, onClick: () -> Unit
         }
         Column(modifier = Modifier.weight(1f)) {
             Text(l.roomLabel(room, language), fontSize = 15.sp, color = MapInk, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            val alt = l.roomAltLabel(room, language)
-            if (alt.isNotBlank()) Text(alt, fontSize = 12.sp, color = MapInkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Text(
             l.getFloorLabel(room.floorLevel, language),

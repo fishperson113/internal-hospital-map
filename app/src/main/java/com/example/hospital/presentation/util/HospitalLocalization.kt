@@ -225,6 +225,8 @@ object HospitalLocalization {
 
     /** Label for elevators/stairs: "Thang máy EF", "Thang bộ 2" (suffix taken from the shaft link id). */
     fun shaftLabel(room: Room, lang: AppLanguage): String {
+        if (room.nameEn.isNotBlank()) return t(lang, room.name, room.nameEn)
+        if (room.link == "B-stairs") return t(lang, "Thang bộ B", "Stairs B") // legacy VPS snapshot
         val base = if (room.kind == "elevator") t(lang, "Thang máy", "Elevator") else t(lang, "Thang bộ", "Stairs")
         val suffix = room.link?.substringAfter('-', "")?.takeIf { it.isNotBlank() && it.length <= 3 } ?: ""
         return if (suffix.isEmpty()) base else "$base $suffix"
@@ -234,13 +236,6 @@ object HospitalLocalization {
     fun roomLabel(room: Room, lang: AppLanguage): String {
         if (room.kind == "elevator" || room.kind == "stair") return shaftLabel(room, lang)
         val raw = if (lang == AppLanguage.ENGLISH && room.nameEn.isNotBlank()) room.nameEn else room.name
-        return sentenceCase(raw).ifBlank { t(lang, "Không tên", "Unnamed") }
-    }
-
-    /** The room name in the other language (secondary line), or "" if missing. */
-    fun roomAltLabel(room: Room, lang: AppLanguage): String {
-        if (room.kind == "elevator" || room.kind == "stair") return ""
-        val raw = if (lang == AppLanguage.ENGLISH) room.name else room.nameEn
-        return if (raw.isBlank()) "" else sentenceCase(raw)
+        return (if (room.nameEn.isNotBlank()) raw.trim() else sentenceCase(raw)).ifBlank { t(lang, "Không tên", "Unnamed") }
     }
 }

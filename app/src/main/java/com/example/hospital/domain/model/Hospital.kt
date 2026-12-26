@@ -50,7 +50,8 @@ data class Room(
     val labelAt: Point2D? = null,
     val rawId: Int = 0,
     val surveyNote: String = "",
-    val floorId: String = "tang-$floorLevel"
+    val floorId: String = "tang-$floorLevel",
+    val surveyNoteEn: String = ""
 )
 
 /** A spot tapped on the map (corridor), not a real room. See HospitalMapViewModel.spotRoom. */

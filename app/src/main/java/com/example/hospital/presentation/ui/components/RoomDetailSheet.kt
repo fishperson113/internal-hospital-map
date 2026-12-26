@@ -72,9 +72,9 @@ fun RoomDetailSheet(
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 val title = if (spot) l.t(language, "Vị trí đã chọn", "Selected spot") else l.roomLabel(room, language)
                 Text(title, fontSize = 19.sp, fontWeight = FontWeight.Medium, color = MapInk, lineHeight = 24.sp)
-                val alt = if (spot) l.roomLabel(room, language) else l.roomAltLabel(room, language)
-                if (alt.isNotBlank()) Text(alt, fontSize = 13.sp, color = MapInkMuted)
-                if (room.surveyNote.isNotBlank()) Text(room.surveyNote, fontSize = 12.sp, color = Color(0xFF754000))
+                if (spot) Text(l.roomLabel(room, language), fontSize = 13.sp, color = MapInkMuted)
+                val note = l.t(language, room.surveyNote, room.surveyNoteEn.ifBlank { room.surveyNote })
+                if (note.isNotBlank()) Text(note, fontSize = 12.sp, color = Color(0xFF754000))
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 4.dp)) {
                     Tag(l.getFloorLabel(room.floorLevel, language), MapChipSurface, Color(0xFF3C4043))
                     if (room.kind == "elevator" || room.kind == "stair") {

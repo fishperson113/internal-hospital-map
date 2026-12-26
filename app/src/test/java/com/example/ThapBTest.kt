@@ -5,6 +5,8 @@ import androidx.test.core.app.ApplicationProvider
 import com.example.hospital.data.api.TwinRouter
 import com.example.hospital.data.datasource.TwinMapDataSource
 import com.example.hospital.presentation.util.AppLanguage
+import com.example.hospital.presentation.util.HospitalLocalization
+import com.example.hospital.presentation.util.RouteStepFormatter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
@@ -71,6 +73,24 @@ class ThapBTest {
         val walk = requireNotNull(route(a,b))
         assertEquals(listOf("g1","ham"), walk.segments.map { it.floorId })
         assertEquals("B-stairs", walk.transfer?.link)
+        assertTrue(rooms.all { it.nameEn.isNotBlank() })
+        assertTrue(rooms.all { it.surveyNote.isBlank() || it.surveyNoteEn.isNotBlank() })
+        val stairs = rooms.filter { it.link == "B-stairs" }
+        assertEquals(2, stairs.size)
+        for (landing in stairs) {
+            assertEquals("Thang bộ B", HospitalLocalization.roomLabel(landing, AppLanguage.VIETNAMESE))
+            assertEquals("Stairs B", HospitalLocalization.roomLabel(landing, AppLanguage.ENGLISH))
+        }
+        val index = rooms.associateBy { it.id }
+        fun steps(lang: AppLanguage) = RouteStepFormatter.build(walk, index, lang, index[b])
+        val vi = steps(AppLanguage.VIETNAMESE)
+        val en = steps(AppLanguage.ENGLISH)
+        assertEquals(listOf(false, true, false), en.map { it.isTransfer })
+        assertEquals("Walk to Stairs B", en.first().title)
+        assertEquals("Via Stairs B", en[1].subtitle)
+        assertTrue(en.last().title.contains("Ultrasound"))
+        assertTrue(vi.last().title.contains("siêu âm"))
+        assertEquals(vi, steps(AppLanguage.VIETNAMESE))
         assertEquals(2, walk.inferredCount)
         assertEquals(61f, walk.totalDistanceMeters, 0.01f)
         assertEquals(walk.totalDistanceMeters, route(b,a,"stair")!!.totalDistanceMeters, 0.01f)

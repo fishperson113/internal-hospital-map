@@ -9,15 +9,17 @@ import kotlin.math.roundToInt
 /** Turns the domain route into short, mobile-friendly steps (title + "Tầng 2 · 45 m"). */
 object RouteStepFormatter {
 
-    fun build(route: HospitalRoute, roomsById: Map<String, Room>, lang: AppLanguage): List<RouteStepUi> {
+    fun build(route: HospitalRoute, roomsById: Map<String, Room>, lang: AppLanguage, destination: Room? = null): List<RouteStepUi> {
         val l = HospitalLocalization
         fun name(id: String?): String = id?.let { roomsById[it] }?.let { l.roomLabel(it, lang) } ?: ""
         fun meters(v: Float) = "${v.roundToInt().coerceAtLeast(1)} m"
 
+        val dest = destination?.let { l.roomLabel(it, lang) }
+            ?: name(route.steps.lastOrNull()?.destRoomId).ifBlank { route.destNode.label }
+
         // Same-floor route (or graph fallback): a single "walk to destination" step.
         if (route.transfer == null) {
             val level = route.segments.firstOrNull()?.floorLevel ?: route.startNode.floorLevel
-            val dest = name(route.steps.lastOrNull()?.destRoomId).ifBlank { route.destNode.label }
             val sub = "${l.getFloorLabel(level, lang)} · ${meters(route.totalDistanceMeters)}"
             return listOf(
                 RouteStepUi(
@@ -32,11 +34,12 @@ object RouteStepFormatter {
             )
         }
 
+        // The API also uses the stairs icon for the walk to the landing.
+        val shaft = l.roomLabel(route.transfer.roomA, lang)
         return route.steps.map { s ->
-            when (s.iconType) {
-                StepIconType.ELEVATOR, StepIconType.STAIRS -> {
+            when {
+                s.isCrossFloorStep -> {
                     val up = s.targetFloorLevel > s.floorLevel
-                    val shaft = name(s.startRoomId)
                     val target = l.getFloorLabel(s.targetFloorLevel, lang)
                     RouteStepUi(
                         iconType = s.iconType,
@@ -50,7 +53,7 @@ object RouteStepFormatter {
                 }
                 else -> {
                     val sub = "${l.getFloorLabel(s.floorLevel, lang)} · ${meters(s.distanceMeters)}"
-                    val target = name(s.destRoomId)
+                    val target = if (s == route.steps.last()) dest else shaft
                     RouteStepUi(
                         iconType = s.iconType,
                         title = l.t(lang, "Đi tới $target", "Walk to $target"),

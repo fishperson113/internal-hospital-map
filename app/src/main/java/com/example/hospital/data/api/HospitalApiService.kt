@@ -220,6 +220,12 @@ class HospitalApiService(
                             surveyNote = rObj.optJSONArray("alerts")?.let { notes ->
                                 (0 until notes.length()).joinToString("\n") { notes.getJSONObject(it).getString("message") }
                             }.orEmpty(),
+                            surveyNoteEn = rObj.optJSONArray("alerts")?.let { notes ->
+                                (0 until notes.length()).joinToString("\n") {
+                                    val note = notes.getJSONObject(it)
+                                    note.optString("message_en").ifBlank { note.getString("message") }
+                                }
+                            }.orEmpty(),
                             name = rName,
                             floorLevel = level,
                             category = category,
