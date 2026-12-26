@@ -188,6 +188,13 @@ fun HospitalMapScreen(
                 modifier = Modifier.onGloballyPositioned { topBlockBottomPx = it.boundsInRoot().bottom },
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                val inferred = ui.currentRoute?.inferredCount ?: 0
+                androidx.compose.material3.Text(
+                    text = l.t(lang, "Tháp B · Mô phỏng · " + (if (inferred > 0) "$inferred lối nối suy luận" else "Chưa kiểm chứng thực địa"),
+                        "Tower B · Demo · " + (if (inferred > 0) "$inferred inferred links" else "Unverified layout")),
+                    color = Color(0xFF754000), style = androidx.compose.material3.MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.fillMaxWidth().background(Color(0xFFFFEFCC)).padding(6.dp)
+                )
                 when {
                     ui.isNavigating -> NavigationBanner(step = ui.routeSteps.getOrNull(ui.navStepIndex))
                     hasRoute -> {

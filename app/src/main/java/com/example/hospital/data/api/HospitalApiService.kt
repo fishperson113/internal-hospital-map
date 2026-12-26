@@ -52,6 +52,7 @@ class HospitalApiService(
                 }
                 val bodyStr = response.body?.string() ?: return@withContext Result.failure(IOException("Empty body"))
                 val mapData = parseFloorsJson(bodyStr)
+                require(mapData.hospital.id == "thap-b" && mapData.floors.isNotEmpty() && mapData.floors.all { it.twin != null })
                 Result.success(mapData)
             }
         } catch (e: Exception) {
@@ -116,10 +117,10 @@ class HospitalApiService(
         val root = JSONObject(jsonStr)
 
         val hospObj = root.optJSONObject("hospital")
-        val hospName = hospObj?.optString("name", "Bệnh viện Hoàn Mỹ Thủ Đức") ?: "Bệnh viện Hoàn Mỹ Thủ Đức"
-        val hospNameEn = hospObj?.optString("name_en", "Hoan My Thu Duc Hospital") ?: "Hoan My Thu Duc Hospital"
+        val hospName = hospObj?.optString("name", "Tháp B · BVĐK khu vực Thủ Đức") ?: "Tháp B · BVĐK khu vực Thủ Đức"
+        val hospNameEn = hospObj?.optString("name_en", "Tower B · Thu Duc Regional General Hospital") ?: "Tower B · Thu Duc Regional General Hospital"
         val hospital = Hospital(
-            id = "hoan_my_thu_duc",
+            id = hospObj?.optString("id").orEmpty(),
             name = hospName,
             address = hospNameEn
         )
@@ -212,7 +213,7 @@ class HospitalApiService(
                     rooms.add(
                         Room(
                             id = roomId,
-                            code = "P$rawId",
+                            code = rObj.optString("zoneId", "P$rawId"),
                             name = rName,
                             floorLevel = level,
                             category = category,
@@ -269,6 +270,7 @@ class HospitalApiService(
                         isTodo = false,
                         labels = labels,
                         frame = frameList,
+                        twin = dataObj.takeIf { it.has("next") },
                         shortName = shortName
                     )
                 )
@@ -311,7 +313,7 @@ class HospitalApiService(
         )
     }
 
-    private fun parseRouteJson(
+    internal fun parseRouteJson(
         root: JSONObject,
         floors: List<Floor>,
         destNameOverride: String?,

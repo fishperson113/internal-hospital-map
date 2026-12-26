@@ -76,7 +76,8 @@ data class Floor(
     val links: List<String> = emptyList(),
     val frame: List<Float> = emptyList(),
     /** Short button label from the server (`short`: "B1", "2"); levels can be negative (B1 = -1). */
-    val shortName: String = level.toString()
+    val shortName: String = level.toString(),
+    val twin: org.json.JSONObject? = null
 )
 
 data class MapNode(

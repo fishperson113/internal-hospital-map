@@ -24,6 +24,10 @@ class FindHospitalRouteUseCase(
         destName: String? = null
     ): HospitalRoute? {
         val mapData = repository.getHospitalMap().first()
+        if (mapData.floors.any { it.twin != null }) {
+            return com.example.hospital.data.api.TwinRouter.route(mapData.floors, startRoomOrNodeId,
+                destRoomOrNodeId, preferredTransferKind, destName ?: repository.getRoomById(destRoomOrNodeId)?.name, language)
+        }
         val graph = mapData.graph
         val startRoom = repository.getRoomById(startRoomOrNodeId)
         val destRoom = repository.getRoomById(destRoomOrNodeId)

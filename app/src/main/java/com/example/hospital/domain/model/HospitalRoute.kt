@@ -53,7 +53,8 @@ data class HospitalRoute(
     val pathNodes: List<MapNode> = emptyList(),
     val segments: List<RouteSegment> = emptyList(),
     val transfer: TransferInfo? = null,
-    val assumptions: RouteAssumptions = RouteAssumptions()
+    val assumptions: RouteAssumptions = RouteAssumptions(),
+    val inferredCount: Int = 0
 )
 
 sealed interface RouteFetchResult {

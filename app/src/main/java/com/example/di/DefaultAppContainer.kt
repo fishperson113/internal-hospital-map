@@ -4,7 +4,7 @@ import com.example.data.remote.MapApiService
 import com.example.data.repository.MapRepository
 import com.example.data.repository.MapRepositoryImpl
 import com.example.hospital.data.datasource.HospitalMapDataSource
-import com.example.hospital.data.datasource.MockHospitalMapDataSource
+import com.example.hospital.data.datasource.TwinMapDataSource
 import com.example.hospital.data.repository.HospitalMapRepository
 import com.example.hospital.data.repository.HospitalMapRepositoryImpl
 import com.example.hospital.domain.pathfinding.DijkstraPathfindingStrategy
@@ -65,7 +65,7 @@ class DefaultAppContainer(
 
     // Hospital Indoor Navigation Architecture Singletons
     private val hospitalMapDataSource: HospitalMapDataSource by lazy {
-        MockHospitalMapDataSource()
+        TwinMapDataSource(requireNotNull(context))
     }
 
     override val hospitalMapRepository: HospitalMapRepository by lazy {

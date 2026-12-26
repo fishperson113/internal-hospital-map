@@ -1,11 +1,7 @@
 # Hospital Indoor Map (Android, Jetpack Compose)
 
-Indoor wayfinding app for **Hoan My General Hospital**. It shows the floor plans of one
-building, finds a walking route between two rooms (even across floors, using elevators or
-stairs), and guides the user step by step.
+Indoor wayfinding demo for **Tower B, Thu Duc Regional General Hospital**. Distances, doors and the stair connection are estimates. Do not use this demo for patient directions.
 
-Everything runs offline. Floor data comes from embedded JSON (`BuildingJsonRawData.kt`).
-There's also a copy in `app/src/main/assets/building/`.
 
 > **Note for AI assistants (Google AI Studio / Gemini):** this README is the source of truth
 > for the current UI architecture. The routing and data layers are stable. Most work
@@ -61,19 +57,7 @@ com.example
 
 ## Building data
 
-Each floor is one JSON object: `width` / `height` in plan units (currently 1795 × 734),
-`rooms[]` and `labels[]`.
-
-- Each room has `polygon` (a list of `[x, y]` points), `name` (VI, uppercase),
-  `name_en`, `color`, `text_color` and an optional `label_at`.
-- Stairs and elevators also have `kind` (`"elevator"` / `"stair"`) and `link`. Two floors
-  are connected wherever the **same `link`** (e.g. `elevator-EF`) appears on both.
-- `labels[]` are zone captions: `at` is the centre, `w` / `h` is the box that caption
-  must fit in.
-- Floor 1 is a placeholder with `isTodo = true`: it has no data yet and is drawn as a
-  dashed plate.
-
-Room ids look like `tang-2_48`. Distances in the domain are plan units × 0.1 m.
+The API and offline asset `app/src/main/assets/building/thap-b.json` share one revision. Regenerate both with `src/backend/import-twin.js` in DieppDiepp/MLAI_Hackathon. Studio zone IDs survive relabeling. The old building is a test fixture only.
 
 ## UI design (mobile redesign)
 
@@ -134,18 +118,9 @@ every route (cross-floor too) is shown on its start floor, and a floor-change st
 the floor the user stands on (the elevator/stairs cell). Only the 3D button on `FloorRail`
 or "Xem tất cả tầng" opens the 3D stack.
 
-## Routing (unchanged except one parameter)
+## Routing
 
-`FindHospitalRouteUseCase(start, dest, language, preferredTransferKind)`:
-- Same floor: `GridAStarPathfinder.findPathOnFloor`.
-- Different floors: try every shaft `link` shared by both floors (optionally limited to
-  `"elevator"` or `"stair"`) and keep the shortest `segment A + segment B`.
-- If a preference is set and no such shaft exists, it returns `null` and the UI shows
-  "no route".
-- Otherwise it falls back to Dijkstra on the mock graph.
-
-`RouteStepFormatter` turns the result into 1 step (same floor) or 3 steps
-(walk → floor change → walk).
+TwinRouter uses the loaded portal table locally, including offline. It marks inferred crossings, uses stairs B in both directions, and rejects disconnected zones or an elevator-only request. The courtyard is a separate survey. The legacy obstacle grid is never used on twin data.
 
 ## Conventions (please keep)
 
