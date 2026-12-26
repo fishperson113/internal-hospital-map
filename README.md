@@ -2,6 +2,8 @@
 
 Indoor wayfinding demo for **Tower B, Thu Duc Regional General Hospital**. Distances, doors and the stair connection are estimates. Do not use this demo for patient directions.
 
+The bundled Tower B map shares the web export. Its optional `data.relief` layer adds cutaway walls, furniture and stair symbols. Tap rooms on the floor surface. Heights and step counts are illustrative and do not affect routing.
+
 
 > **Note for AI assistants (Google AI Studio / Gemini):** this README is the source of truth
 > for the current UI architecture. The routing and data layers are stable. Most work

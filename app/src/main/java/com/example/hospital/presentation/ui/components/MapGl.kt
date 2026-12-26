@@ -117,6 +117,31 @@ object MapGlMesh {
             ribbon(out, plate, 0.5f, 1f, hex("#9aa0a6"), -1f, closed = true, withDist = false)
             return out.toArray()
         }
+        val relief = f.twin?.optJSONArray("relief")
+        if (relief != null) {
+            // Both clients draw from the same plan coordinates. The route stays on the floor.
+            f.rooms.forEachIndexed { i, room ->
+                val col = hex(room.colorHex)
+                walls(out, room.polygon, -MapCameraMath.SLAB_THICKNESS, 0f, hex("#99b3bc"), -1f)
+                poly(out, room.polygon, 0f, col, i.toFloat())
+                ribbon(out, room.polygon, 0.3f, 0.65f, shade(col, 0.86f), -1f, closed = true, withDist = false)
+            }
+            for (i in 0 until relief.length()) {
+                val item = relief.getJSONArray(i)
+                val x = item.getDouble(0).toFloat()
+                val y = item.getDouble(1).toFloat()
+                val u = item.getDouble(2).toFloat()
+                val v = item.getDouble(3).toFloat()
+                val height = item.getDouble(4).toFloat()
+                val top = listOf(Point2D(x,y), Point2D(u,y), Point2D(u,v), Point2D(x,v))
+                val col = hex(item.getString(5))
+                poly(out, top.map { Point2D(it.x + 4f, it.y + 5f) }, 0.6f, hex("#244b5b", 0.18f), -1f)
+                walls(out, top, 0f, height, col, -1f)
+                poly(out, top, height, col, -1f)
+                ribbon(out, top, height + 0.2f, 0.36f, shade(col, 0.79f), -1f, closed = true, withDist = false)
+            }
+            return out.toArray()
+        }
         val slab = hex("#dfe3e8")
         poly(out, plate, -MapCameraMath.SLAB_THICKNESS, slab, -1f)
         walls(out, plate, -MapCameraMath.SLAB_THICKNESS, 0f, slab, -1f)
@@ -150,8 +175,8 @@ object MapGlMesh {
         return levels.associateWith { level ->
             val casing = Buf(); val line = Buf()
             for (s in segs) if (s.floorLevel == level) {
-                ribbon(casing, s.points, ROOM_H + 1.5f, 7f, floatArrayOf(1f, 1f, 1f, 1f), -1f, closed = false, withDist = false)
-                ribbon(line, s.points, ROOM_H + 2f, 4.5f, hex("#1a73e8"), -1f, closed = false, withDist = true)
+                ribbon(casing, s.points, 1.5f, 7f, floatArrayOf(1f, 1f, 1f, 1f), -1f, closed = false, withDist = false)
+                ribbon(line, s.points, 2f, 4.5f, hex("#1a73e8"), -1f, closed = false, withDist = true)
             }
             RouteMesh(casing.toArray().takeIf { it.isNotEmpty() }, line.toArray().takeIf { it.isNotEmpty() }, beams[level]?.toArray())
         }
@@ -308,7 +333,9 @@ class MapGlRenderer : GLSurfaceView.Renderer {
             GLES20.glDepthMask(true)
             draw(floorVbo[v.level], 0)
             val r = routeVbo[v.level] ?: continue
+            GLES20.glDisable(GLES20.GL_DEPTH_TEST)
             draw(r.first, 1); draw(r.second, 1)
+            GLES20.glEnable(GLES20.GL_DEPTH_TEST)
             GLES20.glDepthMask(false)
             if (f.xray) { // the route behind a room block shows through, faint
                 GLES20.glDisable(GLES20.GL_DEPTH_TEST)

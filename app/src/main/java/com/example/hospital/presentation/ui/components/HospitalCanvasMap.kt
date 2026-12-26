@@ -165,8 +165,9 @@ fun HospitalCanvasMap(
         val targetCam = if (selIdx == null) {
             MapCameraMath.fit(planW, planH, targetVis.values.map { it.z }, isoTilt, isoSpin, w, h, latestInsets, fillWidth2D = false)
         } else {
-            val spin = if (h > w) 90f else 0f // auto-rotate: portrait → rotate the wide plan
-            MapCameraMath.fit(planW, planH, listOf(0f), 0f, spin, w, h, latestInsets, fillWidth2D = true)
+            val detailed = sortedFloors[selIdx].twin?.has("relief") == true
+            val spin = if (detailed) { if (h > w) -70f else -10f } else if (h > w) 90f else 0f
+            MapCameraMath.fit(planW, planH, listOf(0f), if (detailed) 34f else 0f, spin, w, h, latestInsets, fillWidth2D = true)
         }
         fitScale = targetCam.scale
         val fromCam = camera
@@ -327,7 +328,7 @@ fun HospitalCanvasMap(
                     } else {
                         val floor = sortedFloors.firstOrNull { it.level == selectedFloorLevel }
                         val world = pj.unproject(p.x, p.y)
-                        val top = pj.unproject(p.x, p.y, MapGlMesh.ROOM_H) // rooms are hit on top of their blocks
+                        val top = if (floor?.twin?.has("relief") == true) world else pj.unproject(p.x, p.y, MapGlMesh.ROOM_H)
                         val room = if (floor != null && !floor.isTodo && top != null) {
                             floor.rooms.lastOrNull { it.polygon.size >= 3 && pointInPolygon(top.x, top.y, it.polygon) }
                         } else null
@@ -423,8 +424,8 @@ fun HospitalCanvasMap(
 }
 
 // Directions camera, same numbers as the web (FOLLOW in app.js)
-private const val FOLLOW_TILT = 52f    // degrees, enough to see the room blocks in 3D
-private const val FOLLOW_ZOOM = 2.4f   // x floor fit
+private const val FOLLOW_TILT = 33f    // degrees, enough to see the room blocks in 3D
+private const val FOLLOW_ZOOM = 2.7f   // x floor fit
 private const val FOLLOW_DOT_Y = 0.7f  // dot height in the free area (0 top, 1 bottom)
 private const val FOLLOW_MS = 300f     // smoothing time
 
@@ -732,6 +733,35 @@ private fun DrawScope.drawRoomLabels(
     alpha: Float
 ) {
     val ratio = pj.cam.scale / fitScale
+    if (floor.twin?.has("relief") == true) {
+        val drawn = mutableListOf<androidx.compose.ui.geometry.Rect>()
+        val priority = listOf("g-bo", "bo", "g-tiep", "g-day18", "g-troi", "g-thuoc", "g-a",
+            "g-cho-b", "g-cot", "g-nhi", "g-day", "g-kinh", "g-quay", "cd", "cho", "sanh-b", "cap",
+            "vao", "kinh", "truc", "cho-kinh", "goc", "bl", "san-cay", "duong", "mai", "ngo", "bon")
+        for (room in floor.rooms.sortedBy { priority.indexOf(it.code).let { i -> if (i < 0) 100 else i } }) {
+            if (room.code !in priority && ratio < 2.4f) continue
+            val title = labelTexts[room.id]?.substringBefore(",") ?: continue
+            val stair = room.kind == "stair"
+            val layout = tm.measure(title, TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                color = if (stair) Color.White else MapInk), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                constraints = Constraints(maxWidth = 140.dp.toPx().toInt()))
+            val pt = roomCenter(room)
+            val base = pj.project(pt.x, pt.y, 0f)
+            val bw = layout.size.width + 16.dp.toPx()
+            val bh = layout.size.height + 10.dp.toPx()
+            val bounds = androidx.compose.ui.geometry.Rect(base.x - bw/2, base.y - bh - 20.dp.toPx(),
+                base.x + bw/2, base.y - 20.dp.toPx())
+            if (bounds.left < 0 || bounds.right > size.width || bounds.top < 0 || bounds.bottom > size.height ||
+                drawn.any { it.overlaps(bounds) }) continue
+            drawn.add(bounds.inflate(5.dp.toPx()))
+            drawLine(MapInk, Offset(base.x, bounds.bottom), base, 1.dp.toPx(), alpha = alpha)
+            drawCircle(MapInk, 3.dp.toPx(), base, alpha = alpha)
+            drawRoundRect(if (stair) Color(0xFFA3520C) else Color.White, bounds.topLeft,
+                Size(bw,bh), androidx.compose.ui.geometry.CornerRadius(8.dp.toPx()), alpha = alpha)
+            drawText(layout, topLeft = bounds.topLeft + Offset(8.dp.toPx(),5.dp.toPx()), alpha = alpha)
+        }
+        return
+    }
     val fs = (9f + (ratio - 1f) * 2.2f).coerceIn(9f, 13f)
     for (room in floor.rooms) {
         if (room.name.isBlank() || room.polygon.size < 3) continue
