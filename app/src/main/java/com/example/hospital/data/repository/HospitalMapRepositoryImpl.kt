@@ -9,41 +9,21 @@ import com.example.hospital.domain.model.RouteFetchResult
 import com.example.hospital.presentation.util.AppLanguage
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flow
 
 class HospitalMapRepositoryImpl(
     private val dataSource: HospitalMapDataSource,
     private val apiService: HospitalApiService = HospitalApiService()
 ) : HospitalMapRepository {
 
-    private var cachedMapData: HospitalMapData? = null
-
-    override fun getHospitalMap(): Flow<HospitalMapData> = flow {
-        cachedMapData?.let { emit(it) }
-
-        // Fetch from backend API
-        val remoteResult = apiService.fetchFloors()
-        if (remoteResult.isSuccess) {
-            val remoteData = remoteResult.getOrThrow()
-            cachedMapData = remoteData
-            emit(remoteData)
-        } else {
-            // Fallback to local / offline datasource
-            val localData = dataSource.getHospitalMapData().first()
-            if (cachedMapData == null) {
-                cachedMapData = localData
-                emit(localData)
-            }
-        }
-    }
+    override fun getHospitalMap(): Flow<HospitalMapData> = dataSource.getHospitalMapData()
 
     override suspend fun getAllRooms(): List<Room> {
-        val map = cachedMapData ?: getHospitalMap().first()
+        val map = getHospitalMap().first()
         return map.floors.flatMap { it.rooms }
     }
 
     override suspend fun getRoomById(roomId: String): Room? {
-        val mapData = cachedMapData ?: getHospitalMap().first()
+        val mapData = getHospitalMap().first()
         for (floor in mapData.floors) {
             val room = floor.rooms.find {
                 it.id == roomId ||
@@ -58,7 +38,7 @@ class HospitalMapRepositoryImpl(
 
     override suspend fun searchRooms(query: String): List<Room> {
         if (query.isBlank()) return emptyList()
-        val mapData = cachedMapData ?: getHospitalMap().first()
+        val mapData = getHospitalMap().first()
         val lowerQuery = query.trim().lowercase()
         val allRooms = mapData.floors.flatMap { it.rooms }
         return allRooms.filter { room ->
@@ -70,7 +50,7 @@ class HospitalMapRepositoryImpl(
     }
 
     override suspend fun getGraph(): Graph {
-        val map = cachedMapData ?: getHospitalMap().first()
+        val map = getHospitalMap().first()
         return map.graph
     }
 
@@ -81,7 +61,7 @@ class HospitalMapRepositoryImpl(
         destName: String?,
         language: AppLanguage
     ): RouteFetchResult {
-        val map = cachedMapData ?: getHospitalMap().first()
+        val map = getHospitalMap().first()
         return apiService.fetchRoute(
             fromParam = from,
             toParam = to,

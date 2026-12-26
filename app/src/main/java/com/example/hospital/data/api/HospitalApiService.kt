@@ -37,26 +37,21 @@ class HospitalApiService(
         .build()
 ) {
 
-    /**
-     * Calls GET /api/floors
-     */
-    suspend fun fetchFloors(): Result<HospitalMapData> = withContext(Dispatchers.IO) {
-        try {
-            val request = Request.Builder()
-                .url("${HospitalApiConfig.API_BASE}/api/floors")
-                .build()
+    internal data class Download(val body: String, val etag: String?)
 
-            client.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) {
-                    return@withContext Result.failure(IOException("HTTP error code: ${response.code}"))
-                }
-                val bodyStr = response.body?.string() ?: return@withContext Result.failure(IOException("Empty body"))
-                val mapData = parseFloorsJson(bodyStr)
-                require(mapData.hospital.id == "thap-b" && mapData.floors.isNotEmpty() && mapData.floors.all { it.twin != null })
-                Result.success(mapData)
-            }
-        } catch (e: Exception) {
-            Result.failure(e)
+    // The HTTP ETag covers room overrides too, even if the export revision is unchanged.
+    internal fun downloadFloors(etag: String?): Download? {
+        val request = Request.Builder()
+            .url("${HospitalApiConfig.API_BASE}/api/floors")
+            .apply { if (etag != null) header("If-None-Match", etag) }
+            .build()
+        client.newCall(request).execute().use { response ->
+            if (response.code == 304 && etag != null) return null
+            if (response.code != 200 || !response.request.url.isHttps) throw IOException("Map unavailable")
+            val body = response.body ?: throw IOException("Empty map")
+            val limit = 16L * 1024 * 1024
+            if (body.contentLength() > limit || body.source().request(limit + 1)) throw IOException("Oversize map")
+            return Download(body.string(), response.header("ETag"))
         }
     }
 

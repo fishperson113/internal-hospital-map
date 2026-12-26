@@ -3,7 +3,6 @@ package com.example.di
 import com.example.data.remote.MapApiService
 import com.example.data.repository.MapRepository
 import com.example.data.repository.MapRepositoryImpl
-import com.example.hospital.data.datasource.HospitalMapDataSource
 import com.example.hospital.data.datasource.TwinMapDataSource
 import com.example.hospital.data.repository.HospitalMapRepository
 import com.example.hospital.data.repository.HospitalMapRepositoryImpl
@@ -64,7 +63,7 @@ class DefaultAppContainer(
     }
 
     // Hospital Indoor Navigation Architecture Singletons
-    private val hospitalMapDataSource: HospitalMapDataSource by lazy {
+    val hospitalMapDataSource: TwinMapDataSource by lazy {
         TwinMapDataSource(requireNotNull(context))
     }
 

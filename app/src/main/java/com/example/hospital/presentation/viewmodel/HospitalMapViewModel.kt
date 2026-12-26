@@ -42,6 +42,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
+import com.example.hospital.domain.model.HospitalMapData
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -442,30 +445,53 @@ class HospitalMapViewModel(
         liveClient.askHelp()
     }
 
+    private var displayedMap: HospitalMapData? = null
+
     private fun loadMapData() {
         viewModelScope.launch {
-            getHospitalMapUseCase().collect { mapData ->
-                val allRooms = mapData.floors.flatMap { it.rooms }
-                roomsById = allRooms.associateBy { it.id }
-                if (positioning == null) mapData.positioning?.let(::initPositioning)
-                // Same defaults as the web (DEFAULT_FROM / DEFAULT_TO in app.js)
-                val start = defaultStart()
-                val dest = allRooms.find { it.floorId == "ham" && it.code == "cd" }
-
-                _uiState.update {
-                    it.copy(
-                        isLoading = false,
-                        hospital = mapData.hospital,
-                        floors = mapData.floors,
-                        // open in 2D on the start floor, never on the 3D stack (only the 3D button opens it)
-                        selectedFloorLevel = if (it.isLoading) (start?.floorLevel ?: firstMappedLevel(mapData.floors)) else it.selectedFloorLevel,
-                        destRoom = dest
-                    )
+            // While giving directions, the renderer, search and router stay on one snapshot.
+            val busy = uiState.map { it.isNavigating || it.isRouteCalculating || it.isChatBusy }
+                .distinctUntilChanged()
+            getHospitalMapUseCase().combine(busy) { data, hold -> data.takeUnless { hold } }
+                .filterNotNull().distinctUntilChanged().collect { data ->
+                    applyMap(data)
                 }
-                start?.let(::setStart)
-                calculateRoute(focusMapOnRoute = false)
-            }
         }
+    }
+
+    private fun applyMap(data: HospitalMapData) {
+        val old = uiState.value
+        val rooms = data.floors.flatMap { it.rooms }
+        // Room indices can change between exports. Bind by the stable zone code instead.
+        fun rebind(room: Room?) = room?.let { previous ->
+            rooms.find { it.floorId == previous.floorId && it.code == previous.code }
+        }
+        searchJob?.cancel()
+        displayedMap = data
+        roomsById = rooms.associateBy { it.id }
+        if (positioning != data.positioning) data.positioning?.let(::initPositioning)
+        val start = if (old.isLoading) defaultStart() else rebind(old.startRoom)
+        val dest = if (old.isLoading) rooms.find { it.floorId == "ham" && it.code == "cd" }
+                   else rebind(old.destRoom)
+        val level = when {
+            old.isLoading -> start?.floorLevel ?: firstMappedLevel(data.floors)
+            old.selectedFloorLevel == null -> null
+            else -> data.floors.find { it.floorId == old.floors.find { f -> f.level == old.selectedFloorLevel }?.floorId }?.level
+        }
+        _uiState.update {
+            it.copy(
+                isLoading = false, hospital = data.hospital, floors = data.floors,
+                selectedFloorLevel = level, selectedRoom = rebind(it.selectedRoom),
+                startRoom = start, destRoom = dest, currentRoute = null, routeSteps = emptyList(),
+                userPosition = null, userFloorLevel = null, navStepIndex = 0,
+                searchResults = emptyList(), searchFloorId = it.searchFloorId?.takeIf { id ->
+                    data.floors.any { floor -> floor.floorId == id }
+                }
+            )
+        }
+        start?.let(::setStart)
+        if (old.isSearchActive) onSearchQueryChanged(old.searchQuery)
+        calculateRoute(focusMapOnRoute = false)
     }
 
     // ---------------------------------------------------------------- floors
@@ -909,7 +935,9 @@ class HospitalMapViewModel(
         if (local.isEmpty() && query.isNotBlank()) {
             // fall back to the repository search (e.g. room codes)
             searchJob = viewModelScope.launch {
-                val results = searchRoomsUseCase(query).filter { floorId == null || it.floorId == floorId }.take(MAX_RESULTS)
+                val results = searchRoomsUseCase(query).mapNotNull { candidate ->
+                    roomsById.values.find { it.floorId == candidate.floorId && it.code == candidate.code }
+                }.filter { floorId == null || it.floorId == floorId }.take(MAX_RESULTS)
                 _uiState.update { if (it.searchQuery == query && it.searchFloorId == floorId) it.copy(searchResults = results) else it }
             }
         }
@@ -965,6 +993,7 @@ class HospitalMapViewModel(
     /** [resumeNavigation]: a place was changed mid-directions; restart directions on the new route (web: reroute()). */
     private fun calculateRoute(focusMapOnRoute: Boolean, resumeNavigation: Boolean = false) {
         val s = _uiState.value
+        val snapshot = displayedMap
         val start = s.startRoom
         val dest = s.destRoom
         routeJob?.cancel()
@@ -977,7 +1006,7 @@ class HospitalMapViewModel(
             val lang = _uiState.value.language
             val kind = _uiState.value.transferPreference.roomKind
             val route = withContext(Dispatchers.Default) {
-                findHospitalRouteUseCase(start.id, dest.id, lang, kind, preferRemote = true, destName = dest.name)
+                findHospitalRouteUseCase(start.id, dest.id, lang, kind, preferRemote = true, destName = dest.name, snapshot = snapshot)
             }
             val steps = route?.let { RouteStepFormatter.build(it, roomsById, lang) } ?: emptyList()
             _uiState.update {

@@ -59,7 +59,13 @@ com.example
 
 ## Building data
 
-The API and offline asset `app/src/main/assets/building/thap-b.json` share one revision. Regenerate both with `src/backend/import-twin.js` in DieppDiepp/MLAI_Hackathon. Studio zone IDs survive relabeling. The old building is a test fixture only.
+Publish the complete Tower B export on the VPS through `GET /api/floors`. For compatible changes to rooms, paths, labels or geometry, update the backend only. The installed app requires no rebuild. Keep the hospital ID `thap-b`, stable floor and zone IDs, indexed rooms, the routing tables and the shared staircase. A new building or a breaking schema change requires client support.
+
+The first offline launch uses `app/src/main/assets/building/thap-b.json`. Later launches read the last validated response from private storage, including positioning settings. The app checks on resume and every minute in the foreground. WorkManager also schedules a network-connected check every 15 minutes, subject to Android battery and background restrictions. A force-stopped app checks again on launch.
+
+The ETag and payload are written together with AtomicFile. A 304 response, unavailable server, incomplete graph or different hospital leaves the saved map alone. Keep the server ETag tied to the full response, including CRM renames. Without an ETag the client compares the full body. During navigation the current route stays pinned to its map. After navigation, the UI rebinds selections by floor and zone ID and computes the route again. Clearing app data removes the downloaded map.
+
+Run `gradle assembleDebug testDebugUnitTest --tests com.example.ThapBTest` to check offline routing, conditional downloads, restarts, server errors and corrupt cache recovery.
 
 ## UI design (mobile redesign)
 
@@ -177,8 +183,7 @@ TwinRouter uses the loaded portal table locally, including offline. It marks inf
 Same algorithm and numbers as the web (`MLAI_Hackathon/src/web/pdr.js`). Every constant comes
 from the server: `GET /api/floors` -> `positioning` (`plan_north_deg`, `step_k`, `reroute`,
 `ronin`, `pdr.step/learner/fusion/tracker`), parsed into `domain/model/Positioning.kt`.
-Nothing is hardcoded: if the server cannot be reached (offline map data) the sensors are
-ignored and the dot stays at the start, like the web.
+A saved map can provide positioning constants offline. Until a map includes those constants the dot stays at the start.
 
 - **Baseline** (default): `StepDetector` (accelerometer only, like the web; the hardware step
   counter is shown in the diagnostics panel but never moves the dot) + `HeadingFusion` (gyro + compass, `plan_north_deg`) + `IndoorPdrTracker` (slides the

@@ -1,6 +1,12 @@
 package com.example
 
 import android.os.Bundle
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -19,6 +25,16 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        MapSyncWorker.schedule(applicationContext)
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                val maps = (application as MapApplication).container.hospitalMapDataSource
+                while (isActive) {
+                    maps.refresh()
+                    delay(60_000L)
+                }
+            }
+        }
         // Render latest indoor navigation with polygon floors & isometric 3D view
         setContent {
             MyApplicationTheme {

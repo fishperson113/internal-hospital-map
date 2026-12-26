@@ -21,12 +21,13 @@ class FindHospitalRouteUseCase(
         // null = any shaft (fastest); "elevator" or "stair" = only use that kind to change floors
         preferredTransferKind: String? = null,
         preferRemote: Boolean = false,
-        destName: String? = null
+        destName: String? = null,
+        snapshot: HospitalMapData? = null
     ): HospitalRoute? {
-        val mapData = repository.getHospitalMap().first()
+        val mapData = snapshot ?: repository.getHospitalMap().first()
         if (mapData.floors.any { it.twin != null }) {
             return com.example.hospital.data.api.TwinRouter.route(mapData.floors, startRoomOrNodeId,
-                destRoomOrNodeId, preferredTransferKind, destName ?: repository.getRoomById(destRoomOrNodeId)?.name, language)
+                destRoomOrNodeId, preferredTransferKind, destName ?: mapData.floors.firstNotNullOfOrNull { f -> f.rooms.find { it.id == destRoomOrNodeId }?.name }, language)
         }
         val graph = mapData.graph
         val startRoom = repository.getRoomById(startRoomOrNodeId)
