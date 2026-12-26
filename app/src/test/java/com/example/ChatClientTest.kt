@@ -46,18 +46,16 @@ class ChatClientTest {
 
     @Test
     fun `stream events come one by one and the answer last`() {
-        val body = "event: step
-data: {\"id\":\"classify\",\"state\":\"run\",\"title\":\"Hiểu câu hỏi\"}
+        val body = """event: step
+data: {"id":"classify","state":"run","title":"Hiểu câu hỏi"}
 
-" +
-            "event: step
-data: {\"id\":\"web-1\",\"state\":\"done\",\"title\":\"Tìm\",\"sites\":[{\"url\":\"https://a.vn\",\"domain\":\"a.vn\"}]}
+event: step
+data: {"id":"web-1","state":"done","title":"Tìm","sites":[{"url":"https://a.vn","domain":"a.vn"}]}
 
-" +
-            "event: answer
-data: {\"reply\":\"ok\",\"action\":null}
+event: answer
+data: {"reply":"ok","action":null}
 
-"
+"""
         val got = mutableListOf<String>()
         var step: ChatStep? = null
         ChatClient.readEvents(Buffer().writeUtf8(body)) { e, d -> got += e; if (e == "step") step = ChatClient.parseStep(d) }

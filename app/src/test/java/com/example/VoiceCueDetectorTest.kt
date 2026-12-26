@@ -18,7 +18,7 @@ class VoiceCueDetectorTest {
     )
 
     @Test
-    fun `turn ahead then at the corner, once each; a slight turn says one cue`() {
+    fun `turn ahead then at the corner, once each and a slight turn says one cue`() {
         val d = VoiceCueDetector().apply { reset(0) }
         assertEquals(null, d.onState(st(8f, 90f), Cue.ARRIVING, 1_000))
         assertEquals(Cue.TURN_RIGHT_SOON, d.onState(st(4.5f, 90f), Cue.ARRIVING, 2_000))
